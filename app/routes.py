@@ -1,0 +1,63 @@
+from flask import Blueprint, jsonify, request
+from sqlalchemy import text
+from .extensions import db
+from .models import Task
+
+bp = Blueprint('api', __name__)
+
+@bp.get('/health')
+def health():
+    return jsonify(status='ok'), 200
+
+
+@bp.get('/readyz')
+def readyz():
+    try:
+        db.session.execute(text("SELECT 1"))
+        return jsonify(status='ok'), 200
+    except Exception:
+        return jsonify(status='database Unavailable'), 503
+    
+@bp.get('/api/v1/tasks')
+def list_tasks():
+    tasks = Task.query.order_by(Task.id).all()
+    return jsonify([t.to_dict() for t in tasks]), 200
+
+@bp.post('/api/v1/tasks')
+def create_task():
+    data = request.get_json(silent=True) or {}
+    title = (data.get('title') or '').strip()
+    if not title or len(title) > 200:
+        return jsonify(error='title is required (max 200 characters)'), 400 
+    task = Task(title=title)
+    db.session.add(task)
+    db.session.commit()
+    return jsonify(task.to_dict()), 201
+
+@bp.get('/api/v1/tasks/<int:task_id>')
+def get_task(task_id):
+    task = db.get_or_404(Task, task_id)
+    return jsonify(task.to_dict()), 200
+
+@bp.put('/api/v1/tasks/<int:task_id>')
+def update_task(task_id):
+    task = db.get_or_404(Task, task_id)
+    data = request.get_json(silent=True) or {}
+    if 'title' in data:
+        title = (data.get('title') or '').strip()
+        if not title or len(title) >200:
+            return jsonify(error='title is required (max 200 characters)'), 400
+        task.title = title
+    if 'done' in data:
+        task.done = bool(data['done'])
+    db.session.commit()
+    return jsonify(task.to_dict()), 200
+
+@bp.delete('/api/v1/tasks/<int:task_id>')
+def delete_task(task_id):
+    task = db.get_or_404(Task, task_id)
+    db.session.delete(task)
+    db.session.commit()
+    return jsonify(message='task deleted'), 200
+        
+    
