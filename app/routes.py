@@ -39,3 +39,27 @@ def create_task():
 def get_task(task_id):
     task = db.get_or_404(Task, task_id)
     return jsonify(task.to_dict()), 200
+
+@bp.put('/api/v1/tasks/<int:task_id>')
+def update_task(task_id):
+
+    task = db.get_or_404(Task, task_id)
+    data = request.get_json(silent=True) or {}
+    print("DATA:", data)
+    print("TYPE:", type(data))
+    if 'title' in data:
+        title = str(data.get('title') or '').strip()
+        if not title or len(title) > 200:
+            return jsonify(
+                error='title is required (max 200 characters)'
+            ), 400
+        task.title = title
+
+    if 'done' in data:
+        if not isinstance(data['done'], bool):
+            return jsonify(
+                error='done must be a boolean value'
+            ), 400
+        task.done = data['done']
+    db.session.commit()
+    return jsonify(task.to_dict()), 200

@@ -139,4 +139,56 @@ def test_get_task_negative_id(client):
     assert response.status_code == 404
 
 
-                                                  
+#test for update_task endpoints
+def test_update_task_success(client):
+    response = client.post('/api/v1/tasks', json={'title': 'Learn Python'})
+    assert response.status_code == 201
+
+    task_id = response.get_json()['id']
+    response = client.put(f'/api/v1/tasks/{task_id}', json={'title': 'Learn Flask', 'done': True})
+
+    assert response.status_code == 200
+
+    data = response.get_json()
+
+    assert data['id'] == task_id
+    assert data['title'] == 'Learn Flask'
+    assert data['done'] is True
+
+def test_update_task_invalid_title(client):
+    response = client.post('/api/v1/tasks', json={'title': 'Learn Python'})
+    assert response.status_code == 201
+
+    task_id = response.get_json()['id']
+    response = client.put(f'/api/v1/tasks/{task_id}', json={'title': ''})
+
+    assert response.status_code == 400
+    assert response.get_json() == {'error': 'title is required (max 200 characters)'}
+
+    long_title = 'a' * 201
+    response = client.put(f'/api/v1/tasks/{task_id}', json={'title': long_title})
+
+    assert response.status_code == 400
+    assert response.get_json() == {'error': 'title is required (max 200 characters)'}
+
+def test_update_task_invalid_done(client):
+    response = client.post('/api/v1/tasks', json={'title': 'Learn Python'})
+    assert response.status_code == 201
+
+    task_id = response.get_json()['id']
+    response = client.put(f'/api/v1/tasks/{task_id}', json={'done': 'not_a_boolean'})
+
+    assert response.status_code == 400
+    assert response.get_json() == {'error': 'done must be a boolean value'}
+
+def test_update_task_not_found(client):
+    response = client.put('/api/v1/tasks/9999', json={'title': 'Learn Flask', 'done': True})
+
+    assert response.status_code == 404
+
+def test_update_task_invalid_id(client):
+    response = client.put('/api/v1/tasks/abc', json={'title': 'Learn Flask', 'done': True})
+
+    assert response.status_code == 404
+
+                                               
