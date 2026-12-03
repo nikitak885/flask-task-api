@@ -35,4 +35,7 @@ def create_task():
     return jsonify(task.to_dict()), 201
 
         
-    
+@bp.get('/api/v1/tasks/<int:task_id>')
+def get_task(task_id):
+    task = db.get_or_404(Task, task_id)
+    return jsonify(task.to_dict()), 200
